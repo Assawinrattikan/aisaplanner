@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AISA Planner">
+<meta name="theme-color" content="#0f1117">
+<title>AISA Daily Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1117;--surface:#181c25;--surface2:#1e2330;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.15);
+  --text:#e8eaf0;--muted:#6b7280;
+  --blue:#3b82f6;--green:#10b981;--amber:#f59e0b;
+  --pink:#ec4899;--purple:#8b5cf6;--teal:#14b8a6;--red:#ef4444;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+.sb{height:var(--safe-top);background:var(--bg);flex-shrink:0;}
+header{padding:12px 18px 10px;border-bottom:0.5px solid var(--border);flex-shrink:0;background:var(--bg);}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.hdate{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.htitle{font-size:20px;font-weight:600;margin-top:1px;}
+.cpill{background:var(--surface2);border:0.5px solid var(--border2);border-radius:20px;padding:5px 12px;font-family:'IBM Plex Mono',monospace;color:var(--amber);text-align:center;white-space:nowrap;flex-shrink:0;}
+.cpill .clabel{font-size:9px;color:var(--muted);display:block;}
+.cpill .cnum{font-size:18px;font-weight:500;line-height:1.1;}
+.cpill .cunit{font-size:9px;}
+.pbar-wrap{margin-top:9px;}
+.pbar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px;}
+.pbar-track{height:3px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.pbar-fill{height:100%;background:var(--green);border-radius:2px;transition:width .4s ease;}
+.screens{flex:1;overflow:hidden;position:relative;}
+.screen{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding-bottom:calc(72px + var(--safe-bottom));}
+.screen.active{display:block;}
+.bnav{flex-shrink:0;display:flex;gap:6px;padding:8px 12px calc(8px + var(--safe-bottom));background:var(--bg);border-top:0.5px solid var(--border);}
+.nbtn{flex:1;background:var(--surface);border:0.5px solid var(--border2);border-radius:11px;padding:8px 4px;font-family:'Sarabun',sans-serif;font-size:12px;color:var(--muted);cursor:pointer;text-align:center;transition:all .12s;}
+.nbtn.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+.sec-hdr{padding:14px 18px 6px;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:space-between;}
+.sec-hdr-l{display:flex;align-items:center;gap:7px;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.add-btn{font-size:11px;color:var(--blue);background:none;border:none;cursor:pointer;font-family:'Sarabun',sans-serif;padding:2px 0;}
+.task{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:0.5px solid var(--border);-webkit-user-select:none;user-select:none;}
+.task.done .tlabel{color:var(--muted);text-decoration:line-through;}
+.task.done .ttime{opacity:.4;}
+.chk{width:23px;height:23px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s;cursor:pointer;}
+.task.done .chk{background:var(--green);border-color:var(--green);}
+.chk-ico{width:11px;height:11px;display:none;}
+.task.done .chk-ico{display:block;}
+.chk-ico::before{content:'';display:block;width:11px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6l3 3 5-5' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;}
+.tbody{flex:1;min-width:0;cursor:pointer;}
+.tlabel{font-size:15px;color:var(--text);line-height:1.3;}
+.ttime{font-size:11px;color:var(--blue);font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+.tbadge{font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+.bb{background:rgba(59,130,246,.15);color:#93c5fd;}
+.bg{background:rgba(16,185,129,.15);color:#6ee7b7;}
+.ba{background:rgba(245,158,11,.15);color:#fcd34d;}
+.bp{background:rgba(236,72,153,.15);color:#f9a8d4;}
+.bpu{background:rgba(139,92,246,.15);color:#c4b5fd;}
+.del-btn{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;flex-shrink:0;line-height:1;}
+.study-card{margin:10px 18px;background:var(--surface);border:0.5px solid var(--border2);border-radius:16px;padding:13px;}
+.study-title{font-size:12px;color:var(--muted);margin-bottom:9px;}
+.hours-row{display:flex;gap:6px;}
+.hbox{flex:1;background:var(--surface2);border-radius:10px;padding:8px 4px;text-align:center;border:0.5px solid var(--border);cursor:pointer;transition:all .15s;}
+.hbox.on{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);}
+.hbox .hnum{font-size:18px;font-weight:500;font-family:'IBM Plex Mono',monospace;color:var(--muted);}
+.hbox.on .hnum{color:var(--green);}
+.hbox .hlbl{font-size:9px;color:var(--muted);margin-top:1px;}
+.hbox .hchk{font-size:9px;color:var(--green);display:none;}
+.hbox.on .hchk{display:block;}
+.banner{margin:10px 18px;border-radius:12px;padding:11px 14px;display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45;}
+.b-camp{background:rgba(236,72,153,.08);border:0.5px solid rgba(236,72,153,.3);}
+.b-hol{background:rgba(245,158,11,.08);border:0.5px solid rgba(245,158,11,.3);}
+.b-soon{background:rgba(20,184,166,.08);border:0.5px solid rgba(20,184,166,.3);}
+.b-mom{background:rgba(139,92,246,.08);border:0.5px solid rgba(139,92,246,.3);}
+.bico{font-size:17px;flex-shrink:0;margin-top:2px;}
+
+/* ---- CALENDAR ---- */
+.cal-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;}
+.cal-month-label{font-size:16px;font-weight:500;}
+.cal-nav{display:flex;gap:8px;}
+.cal-nav-btn{background:var(--surface);border:0.5px solid var(--border2);color:var(--text);font-size:16px;width:30px;height:30px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:0 12px;margin-bottom:3px;}
+.cal-dow{font-size:10px;font-weight:500;color:var(--muted);text-align:center;padding:3px 0;}
+.cal-dow.we{color:#f87171;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 12px;}
+.cal-cell{border-radius:8px;padding:4px 3px 5px;min-height:60px;border:0.5px solid #d1d5db;background:#ffffff;display:flex;flex-direction:column;gap:2px;cursor:pointer;transition:opacity .12s;}
+.cal-cell:active{opacity:.7;}
+.cal-cell.empty{border-color:transparent;background:transparent;cursor:default;}
+.cal-cell.empty:active{opacity:1;}
+.cal-cell.today{border:2px solid var(--blue);}
+.cal-cell.c-hol{background:#fffbeb;border-color:#f59e0b;}
+.cal-cell.c-camp{background:#fff0f6;border-color:#ec4899;}
+.cal-cell.c-wknd{background:#f8fafc;border-color:#cbd5e1;}
+.cal-cell.c-past{background:#1e2330;border-color:rgba(255,255,255,0.08);}
+.cal-cell.c-past .ctag{opacity:.6;}
+.cal-dnum{font-size:12px;font-weight:500;color:#111827;line-height:1;padding:1px 2px;}
+.cal-cell.c-past .cal-dnum{color:#9ca3af;}
+.cal-cell.today .cal-dnum{color:var(--blue);}
+.cal-cell.c-hol .cal-dnum{color:#b45309;}
+.cal-cell.c-camp .cal-dnum{color:#be185d;}
+.cal-sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:300;display:flex;align-items:flex-end;justify-content:center;}
+.cal-sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(20px + var(--safe-bottom));}
+.cal-sheet-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 0;}
+.cal-sheet-header{padding:14px 18px 10px;border-bottom:0.5px solid var(--border);}
+.cal-sheet-title{font-size:17px;font-weight:500;}
+.cal-sheet-sub{font-size:12px;margin-top:3px;}
+.cal-sheet-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:0.5px solid var(--border);}
+.cal-sheet-time{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--blue);min-width:90px;flex-shrink:0;}
+.cal-sheet-label{font-size:14px;color:var(--text);}
+.cal-sheet-empty{padding:24px 18px;text-align:center;font-size:14px;color:var(--muted);}
+.cal-sheet-close{margin:14px 18px 0;width:calc(100% - 36px);padding:12px;background:var(--surface2);border:none;border-radius:12px;color:var(--text);font-family:'Sarabun',sans-serif;font-size:15px;cursor:pointer;}
+.ctag{font-size:8px;line-height:1.25;border-radius:3px;padding:1px 3px;margin:0 1px;}
+.ct-work{background:#dbeafe;color:#1e40af;}
+.ct-study{background:#dcfce7;color:#166534;}
+.ct-hol{background:#fef3c7;color:#92400e;}
+.ct-camp{background:#fce7f3;color:#9d174d;}
+.ct-tkd{background:#fce7f3;color:#9d174d;}
+.ct-teach{background:#fef3c7;color:#92400e;}
+.ct-mom{background:#ede9fe;color:#5b21b6;}
+.cal-legend{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 6px;}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);}
+.leg-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0;}
+
+/* schedule tab */
+.day-picker-wrap{padding:12px 18px 10px;position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:0.5px solid var(--border);}
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.week-label{font-size:13px;font-weight:500;}
+.wnav-btn{background:var(--surface);border:0.5px solid var(--border2);color:var(--text);font-size:18px;width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.day-pills{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+.day-pills::-webkit-scrollbar{display:none;}
+.dpill{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 9px;border-radius:12px;cursor:pointer;border:0.5px solid transparent;min-width:42px;transition:all .12s;}
+.dpill .dname{font-size:10px;color:var(--muted);}
+.dpill .dnum{font-size:16px;font-weight:500;font-family:'IBM Plex Mono',monospace;color:var(--text);}
+.dpill .ddot{width:5px;height:5px;border-radius:50%;background:transparent;margin-top:1px;}
+.dpill.hol .dnum{color:var(--amber);}
+.dpill.camp-d .dnum{color:var(--pink);}
+.dpill.today-mark .dnum{color:var(--blue);}
+.dpill.past .dnum,.dpill.past .dname{opacity:.35;}
+.dpill.sel{background:var(--surface2);border-color:var(--border2);}
+.dpill .ddot.has-ev{background:var(--green);}
+.sched-day-header{padding:14px 18px 4px;display:flex;justify-content:space-between;align-items:flex-start;}
+.sched-day-title{font-size:17px;font-weight:500;}
+.sched-day-sub{font-size:12px;color:var(--amber);margin-top:3px;}
+.sched-add-btn{background:var(--surface2);border:0.5px solid var(--border2);color:var(--blue);font-family:'Sarabun',sans-serif;font-size:12px;padding:6px 12px;border-radius:8px;cursor:pointer;}
+.sched-empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:14px;}
+.task-static{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:0.5px solid var(--border);}
+
+/* stats */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 18px;}
+.sbox{background:var(--surface);border:0.5px solid var(--border2);border-radius:13px;padding:13px;}
+.slbl{font-size:11px;color:var(--muted);}
+.sval{font-size:25px;font-weight:500;font-family:'IBM Plex Mono',monospace;color:var(--text);margin-top:3px;}
+.ssub{font-size:11px;color:var(--muted);margin-top:2px;}
+.install-card{margin:10px 18px;background:rgba(139,92,246,.08);border:0.5px solid rgba(139,92,246,.3);border-radius:12px;padding:12px 15px;font-size:12px;color:var(--text);line-height:1.6;}
+.install-card strong{color:#c4b5fd;font-weight:500;}
+.istep{display:flex;gap:8px;margin-top:5px;}
+.inum{background:rgba(139,92,246,.2);color:#c4b5fd;width:17px;height:17px;border-radius:50%;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.rst-wrap{padding:14px 18px 6px;text-align:center;}
+.rst-btn{background:transparent;border:0.5px solid var(--border2);color:var(--muted);font-family:'Sarabun',sans-serif;font-size:13px;padding:9px 22px;border-radius:10px;cursor:pointer;}
+
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:flex-end;justify-content:center;}
+.modal-box{background:var(--surface);border-radius:20px 20px 0 0;padding:20px 18px calc(20px + var(--safe-bottom));width:100%;max-width:480px;}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:14px;}
+.modal-field{margin-bottom:12px;}
+.modal-label{font-size:12px;color:var(--muted);margin-bottom:5px;}
+.modal-input{width:100%;background:var(--surface2);border:0.5px solid var(--border2);border-radius:10px;padding:10px 12px;font-family:'Sarabun',sans-serif;font-size:15px;color:var(--text);outline:none;}
+.modal-input:focus{border-color:var(--blue);}
+.modal-btns{display:flex;gap:8px;margin-top:16px;}
+.modal-btn{flex:1;padding:12px;border-radius:12px;font-family:'Sarabun',sans-serif;font-size:15px;cursor:pointer;border:none;}
+.modal-btn.cancel{background:var(--surface2);color:var(--muted);}
+.modal-btn.save{background:var(--blue);color:#fff;}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+.pop{animation:pop .18s ease;}
+</style>
+</head>
+<body>
+
+<script>
+(function(){
+const PASSWORD = "AISA2026";
+if(localStorage.getItem("aisa_logged_in")==="true"){ return; }
+
+const p = prompt("AISA Planner\n\nกรุณาใส่รหัสผ่าน");
+if(p === PASSWORD){
+    localStorage.setItem("aisa_logged_in","true");
+} else {
+    document.documentElement.innerHTML = '<body style="background:#0f1117;color:white;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;">Access Denied</body>';
+    throw new Error("Wrong password");
+}
+})();
+</script>
+
+<div class="sb"></div>
+<header>
+  <div class="hrow">
+    <div>
+      <div class="hdate" id="hdate">—</div>
+      <div class="htitle">AISA Planner</div>
+    </div>
+    <div class="cpill">
+      <span class="clabel">เหลืออีก</span>
+      <span class="cnum" id="cdays">—</span>
+      <span class="cunit">วัน</span>
+    </div>
+  </div>
+  <div class="pbar-wrap">
+    <div class="pbar-label"><span id="plabel">—</span><span id="ppct">—</span></div>
+    <div class="pbar-track"><div class="pbar-fill" id="pfill" style="width:0%"></div></div>
+  </div>
+</header>
+
+<div class="screens">
+  <!-- วันนี้ -->
+  <div id="screenToday" class="screen active"><div id="mc"></div></div>
+
+  <!-- ตาราง/วัน -->
+  <div id="screenSched" class="screen">
+    <div class="day-picker-wrap">
+      <div class="week-nav">
+        <button class="wnav-btn" onclick="prevWeek()">&#8249;</button>
+        <span class="week-label" id="weekLabel">—</span>
+        <button class="wnav-btn" onclick="nextWeek()">&#8250;</button>
+      </div>
+      <div class="day-pills" id="dayPills"></div>
+    </div>
+    <div id="schedContent"></div>
+  </div>
+
+  <!-- ปฏิทิน -->
+  <div id="screenCal" class="screen">
+    <div class="cal-top">
+      <div class="cal-month-label" id="calMonthLabel">—</div>
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calPrev()">&#8249;</button>
+        <button class="cal-nav-btn" onclick="calNext()">&#8250;</button>
+      </div>
+    </div>
+    <div class="cal-dow-row">
+      <div class="cal-dow we">อา</div><div class="cal-dow">จ</div><div class="cal-dow">อ</div>
+      <div class="cal-dow">พ</div><div class="cal-dow">พฤ</div><div class="cal-dow">ศ</div>
+      <div class="cal-dow we">ส</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <div class="leg"><div class="leg-dot" style="background:#dbeafe;border:1px solid #93c5fd;"></div>ทำงาน</div>
+      <div class="leg"><div class="leg-dot" style="background:#dcfce7;border:1px solid #86efac;"></div>อ่าน AISA</div>
+      <div class="leg"><div class="leg-dot" style="background:#fef3c7;border:1px solid #f59e0b;"></div>วันหยุด</div>
+      <div class="leg"><div class="leg-dot" style="background:#fce7f3;border:1px solid #ec4899;"></div>แคมป์/เทควันโด</div>
+      <div class="leg"><div class="leg-dot" style="background:#ede9fe;border:1px solid #a78bfa;"></div>นัดแม่/สอน</div>
+      <div class="leg"><div class="leg-dot" style="background:#1e2330;border:1px solid rgba(255,255,255,0.15);"></div>ผ่านแล้ว</div>
+    </div>
+  </div>
+
+  <!-- สถิติ -->
+  <div id="screenStats" class="screen">
+    <div class="sec-hdr" style="padding-top:18px;"><div class="sec-hdr-l"><div class="dot" style="background:var(--green);"></div>สถิติ</div></div>
+    <div class="sgrid">
+      <div class="sbox"><div class="slbl">วันถึงสอบ</div><div class="sval" id="sDays">—</div><div class="ssub">23 ส.ค. 2569</div></div>
+      <div class="sbox"><div class="slbl">ชม. เป้าหมาย</div><div class="sval" id="sTarget">—</div><div class="ssub">จาก 1 มิ.ย. 69</div></div>
+      <div class="sbox"><div class="slbl">อ่านวันนี้</div><div class="sval" id="sToday">0</div><div class="ssub">ชั่วโมง</div></div>
+      <div class="sbox"><div class="slbl">เสร็จวันนี้</div><div class="sval" id="sDone">0</div><div class="ssub" id="sOf">—</div></div>
+    </div>
+    <div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--purple);"></div>ติดตั้งบน iPhone</div></div>
+    <div class="install-card">
+      <strong>เพิ่มลง Home Screen ให้ใช้เหมือน app จริง</strong>
+      <div class="istep"><div class="inum">1</div><span>เปิดไฟล์นี้ใน <strong>Safari</strong></span></div>
+      <div class="istep"><div class="inum">2</div><span>กดปุ่ม <strong>Share</strong> (สี่เหลี่ยมลูกศรขึ้น)</span></div>
+      <div class="istep"><div class="inum">3</div><span>เลือก <strong>"Add to Home Screen"</strong></span></div>
+    </div>
+    <div class="rst-wrap"><button class="rst-btn" onclick="resetToday()">รีเซ็ต checklist วันนี้</button></div>
+  </div>
+</div>
+
+<div class="cal-sheet-overlay" id="calSheet" style="display:none;" onclick="closeCalSheet(event)">
+  <div class="cal-sheet" id="calSheetBox">
+    <div class="cal-sheet-handle"></div>
+    <div class="cal-sheet-header">
+      <div class="cal-sheet-title" id="calSheetTitle">—</div>
+      <div class="cal-sheet-sub" id="calSheetSub"></div>
+    </div>
+    <div id="calSheetBody"></div>
+    <button class="cal-sheet-close" onclick="closeCalSheet()">ปิด</button>
+  </div>
+</div>
+
+<nav class="bnav">
+  <button class="nbtn on" id="navToday" onclick="sw('Today')">วันนี้</button>
+  <button class="nbtn" id="navSched" onclick="sw('Sched')">รายวัน</button>
+  <button class="nbtn" id="navCal" onclick="sw('Cal')">ปฏิทิน</button>
+  <button class="nbtn" id="navStats" onclick="sw('Stats')">สถิติ</button>
+</nav>
+
+<div class="modal-overlay" id="modal" style="display:none;" onclick="closeModalOut(event)">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">เพิ่มรายการ</div>
+    <div class="modal-field"><div class="modal-label">ชื่อรายการ</div><input class="modal-input" id="modalLabel" type="text" placeholder="เช่น ออกกำลังกาย"></div>
+    <div class="modal-field"><div class="modal-label">เวลา (ไม่บังคับ)</div><input class="modal-input" id="modalTime" type="text" placeholder="เช่น 07:00 – 08:00 น."></div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="modal-btn save" onclick="saveModal()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const DSHORT=['อา','จ','อ','พ','พฤ','ศ','ส'];
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const MONTHS_FULL=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+const START = new Date(2026,5,1);
+const EXAM  = new Date(2026,7,23);
+
+// วันหยุดราชการ/ธนาคาร key: "YYYY/M/D" (M = JS 0-indexed month)
+const OFF_HOL = {
+  '2026/5/1':'ชดเชยวิสาขบูชา',
+  '2026/5/3':'วันราชินี',
+  '2026/6/28':'วันในหลวง ร.10',
+  '2026/6/29':'วันอาสาฬหบูชา',
+  '2026/7/12':'วันแม่แห่งชาติ',
+};
+// วันอาทิตย์ที่นัดแม่ (บางอาทิตย์) — ใส่เฉพาะที่รู้แน่นอน
+const MOM_DAYS = {'2026/5/3':true};
+
+function isCamp(d){return d.getFullYear()===2026&&d.getMonth()===5&&d.getDate()>=18&&d.getDate()<=21;}
+function dk(d){return `${d.getFullYear()}/${d.getMonth()}/${d.getDate()}`;}
+function isOH(d){return !!OFF_HOL[dk(d)];}
+function isWE(d){const w=d.getDay();return w===0||w===6;}
+function isWD(d){return !isWE(d)&&!isOH(d)&&!isCamp(d);}
+function isFull(d){return isWE(d)||isOH(d);}
+function d0(d){const x=new Date(d);x.setHours(0,0,0,0);return x;}
+function isBefore(d){return d0(d)<d0(START);}
+function isAfter(d){return d0(d)>d0(EXAM);}
+function daysLeft(){return Math.max(0,Math.ceil((d0(EXAM)-d0(new Date()))/864e5));}
+function calcTarget(){
+  let h=0,c=d0(START);
+  while(c<d0(EXAM)){if(!isCamp(c))h+=isFull(c)?6:3;c.setDate(c.getDate()+1);}
+  return h;
+}
+
+function getDefaultTasks(d){
+  if(isBefore(d)||isAfter(d))return[];
+  const dow=d.getDay(),oh=isOH(d),full=isFull(d),tasks=[];
+  if(isCamp(d)){tasks.push({id:'camp',label:'วันแคมป์',time:'ทั้งวัน',badge:'bp',btext:'แคมป์',fixed:true});return tasks;}
+  if(isWD(d)){
+    tasks.push({id:'commute',label:'ออกจากบ้าน',time:'08:00 น.',badge:'bb',btext:'เดินทาง',fixed:true});
+    tasks.push({id:'work',label:'ทำงานธนาคาร',time:'08:30 – 17:30 น.',badge:'bb',btext:'งาน',fixed:true});
+  }
+  if(dow===2&&!oh){
+    tasks.push({id:'tkd_go',label:'ออกไปเทควันโด',time:'18:00 น.',badge:'bp',btext:'เดินทาง',fixed:true});
+    tasks.push({id:'tkd',label:'ฝึกเทควันโด',time:'18:30 – 19:30 น.',badge:'bp',btext:'สายขาว→ดำ',fixed:true});
+  }
+  if(dow===6&&!oh)tasks.push({id:'teach',label:'สอนพิเศษ',time:'13:00 – 15:00 น.',badge:'ba',btext:'เสาร์',fixed:true});
+  if(MOM_DAYS[dk(d)])tasks.push({id:'mom',label:'นัดเจอแม่',time:'10:00 – 15:00 น.',badge:'bpu',btext:'',fixed:false});
+  if(full){
+    tasks.push({id:'study1',label:'อ่าน AISA ช่วงเช้า',time:'08:00 – 12:00 น.',badge:'bg',btext:'4 ชม.',fixed:true});
+    tasks.push({id:'study2',label:'อ่าน AISA ช่วงบ่าย',time:'13:30 – 15:30 น.',badge:'bg',btext:'2 ชม.',fixed:true});
+  }else if(isWD(d)){
+    const st=dow===2?'20:00 – 23:00 น.':dow===5?'19:30 – 22:30 น.':'18:30 – 21:30 น.';
+    tasks.push({id:'study',label:'อ่านหนังสือ AISA',time:st,badge:'bg',btext:'3 ชม.',fixed:true});
+  }
+  if(tasks.length>0){
+    const st=full?'22:00 น.':dow===2?'23:00 น.':dow===5?'22:30 น.':'21:30 น.';
+    tasks.push({id:'screen',label:'วางจอ / เตรียมนอน',time:st,badge:null,fixed:true});
+  }
+  return tasks;
+}
+
+function sKey(d){return `state_${dk(d)}`;}
+function hKey(d){return `hours_${dk(d)}`;}
+function cKey(d){return `custom_${dk(d)}`;}
+function rKey(d){return `removed_${dk(d)}`;}
+function getS(d){try{return JSON.parse(localStorage.getItem(sKey(d))||'{}');}catch(e){return{};}}
+function saveS(d,s){localStorage.setItem(sKey(d),JSON.stringify(s));}
+function getH(d){try{return parseInt(localStorage.getItem(hKey(d))||'0');}catch(e){return 0;}}
+function saveH(d,h){localStorage.setItem(hKey(d),String(h));}
+function getC(d){try{return JSON.parse(localStorage.getItem(cKey(d))||'[]');}catch(e){return[];}}
+function saveC(d,a){localStorage.setItem(cKey(d),JSON.stringify(a));}
+function getR(d){try{return JSON.parse(localStorage.getItem(rKey(d))||'[]');}catch(e){return[];}}
+function saveR(d,a){localStorage.setItem(rKey(d),JSON.stringify(a));}
+
+function allTasks(d){
+  const removed=getR(d);
+  const defs=getDefaultTasks(d).filter(t=>!removed.includes(t.id));
+  return [...defs,...getC(d)];
+}
+
+let mCtx=null;
+function openAdd(dateObj){mCtx={mode:'add',date:dateObj};document.getElementById('modalTitle').textContent='เพิ่มรายการ';document.getElementById('modalLabel').value='';document.getElementById('modalTime').value='';document.getElementById('modal').style.display='flex';setTimeout(()=>document.getElementById('modalLabel').focus(),100);}
+function openEdit(dateObj,tid,lbl,tm){mCtx={mode:'edit',date:dateObj,taskId:tid};document.getElementById('modalTitle').textContent='แก้ไขรายการ';document.getElementById('modalLabel').value=lbl;document.getElementById('modalTime').value=tm||'';document.getElementById('modal').style.display='flex';setTimeout(()=>document.getElementById('modalLabel').focus(),100);}
+function closeModal(){document.getElementById('modal').style.display='none';mCtx=null;}
+function closeModalOut(e){if(e.target===document.getElementById('modal'))closeModal();}
+function saveModal(){
+  const lbl=document.getElementById('modalLabel').value.trim();if(!lbl)return;
+  const tm=document.getElementById('modalTime').value.trim();const d=mCtx.date;
+  if(mCtx.mode==='add'){const c=getC(d);c.push({id:'c_'+Date.now(),label:lbl,time:tm||'—',badge:null,fixed:false});saveC(d,c);}
+  else{
+    const c=getC(d);const ci=c.findIndex(t=>t.id===mCtx.taskId);
+    if(ci>=0){c[ci].label=lbl;c[ci].time=tm||'—';saveC(d,c);}
+    else{const orig=getDefaultTasks(d).find(t=>t.id===mCtx.taskId)||{};const r=getR(d);r.push(mCtx.taskId);saveR(d,r);const c2=getC(d);c2.push({id:'c_'+Date.now(),label:lbl,time:tm||orig.time||'—',badge:orig.badge,btext:orig.btext||'',fixed:false});saveC(d,c2);}
+  }
+  closeModal();refreshScreen(d);
+}
+function delTask(dateObj,tid){
+  const c=getC(dateObj);const ci=c.findIndex(t=>t.id===tid);
+  if(ci>=0){c.splice(ci,1);saveC(dateObj,c);}else{const r=getR(dateObj);r.push(tid);saveR(dateObj,r);}
+  refreshScreen(dateObj);
+}
+function refreshScreen(d){
+  const today=d0(new Date());
+  if(d0(d).getTime()===today.getTime())renderToday();
+  else renderSchedContent();
+}
+
+// ---- TODAY ----
+function renderToday(){
+  const d=new Date(),dow=d.getDay();
+  document.getElementById('hdate').textContent=`${DAYS[dow]}ที่ ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()+543}`;
+  document.getElementById('cdays').textContent=daysLeft();
+  const tasks=allTasks(d),state=getS(d),hours=getH(d);
+  const real=tasks.filter(t=>t.id!=='camp');
+  const done=real.filter(t=>state[t.id]).length,total=real.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('pfill').style.width=pct+'%';
+  document.getElementById('ppct').textContent=total?pct+'%':'—';
+  document.getElementById('plabel').textContent=total?`เสร็จแล้ว ${done}/${total} ข้อ`:'ยังไม่เริ่มกิจวัตร';
+  document.getElementById('sDays').textContent=daysLeft();
+  document.getElementById('sTarget').textContent=calcTarget();
+  document.getElementById('sToday').textContent=hours;
+  document.getElementById('sDone').textContent=done;
+  document.getElementById('sOf').textContent=`จาก ${total} ข้อ`;
+  let html='';
+  if(isBefore(d))html+=`<div class="banner b-soon"><div class="bico" style="color:var(--teal);">&#9728;</div><div class="btxt"><strong style="color:var(--teal);">เริ่มกิจวัตร 1 มิ.ย. 2569 (พรุ่งนี้)</strong><br>เตรียมตัวให้พร้อม!</div></div>`;
+  if(isCamp(d))html+=`<div class="banner b-camp"><div class="bico" style="color:var(--pink);">&#9873;</div><div class="btxt"><strong style="color:var(--pink);">วันแคมป์ 18–21 มิ.ย.</strong><br>พักจากการอ่านได้เลย</div></div>`;
+  if(isOH(d))html+=`<div class="banner b-hol"><div class="bico" style="color:var(--amber);">&#9788;</div><div class="btxt"><strong style="color:var(--amber);">${OFF_HOL[dk(d)]}</strong><br>วันหยุดราชการ/ธนาคาร — อ่าน AISA ได้ 6 ชม.</div></div>`;
+  if(MOM_DAYS[dk(d)])html+=`<div class="banner b-mom"><div class="bico" style="color:var(--purple);">&#9786;</div><div class="btxt"><strong style="color:var(--purple);">นัดเจอแม่วันนี้</strong><br>10:00 – 15:00 น.</div></div>`;
+  if(!isBefore(d)){
+    html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--muted);"></div>กิจวัตรวันนี้</div><button class="add-btn" onclick="openAdd(new Date())">+ เพิ่ม</button></div>`;
+    if(tasks.length===0)html+=`<div style="padding:24px 18px;color:var(--muted);font-size:14px;text-align:center;">ยังไม่มีรายการ</div>`;
+    else tasks.forEach(t=>{
+      const done2=!!state[t.id];
+      html+=`<div class="task${done2?' done':''}" id="t_${t.id}"><div class="chk" onclick="togToday('${t.id}')"><div class="chk-ico"></div></div><div class="tbody" onclick="openEdit(new Date(),'${t.id}','${t.label.replace(/'/g,"\\'")}','${(t.time||'').replace(/'/g,"\\'")}')"><div class="tlabel">${t.label}</div><div class="ttime">${t.time||''}</div></div>${t.badge?`<span class="tbadge ${t.badge}">${t.btext||''}</span>`:''}${!t.fixed?`<button class="del-btn" onclick="delTask(new Date(),'${t.id}')">&#215;</button>`:''}</div>`;
+    });
+  }
+  if(!isBefore(d)&&!isCamp(d)&&tasks.length>0){
+    const th=isFull(d)?6:3;
+    html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--green);"></div>ติดตาม ชม. อ่าน AISA</div></div><div class="study-card"><div class="study-title">แตะเพื่อบันทึกชั่วโมงที่อ่าน (เป้า ${th} ชม.)</div><div class="hours-row">`;
+    for(let i=1;i<=th;i++){const on=i<=hours;html+=`<div class="hbox${on?' on':''}" onclick="togH(${i})"><div class="hnum">${i}</div><div class="hlbl">ชม.</div><div class="hchk">&#10003;</div></div>`;}
+    html+='</div></div>';
+  }
+  document.getElementById('mc').innerHTML=html;
+}
+function togToday(id){
+  const d=new Date(),s=getS(d);s[id]=!s[id];saveS(d,s);
+  const el=document.getElementById('t_'+id);
+  if(el){el.classList.toggle('done',!!s[id]);el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),200);}
+  const tasks=allTasks(d).filter(t=>t.id!=='camp'),state=getS(d);
+  const done=tasks.filter(t=>state[t.id]).length,total=tasks.length,pct=total?Math.round(done/total*100):0;
+  document.getElementById('pfill').style.width=pct+'%';document.getElementById('ppct').textContent=pct+'%';
+  document.getElementById('plabel').textContent=`เสร็จแล้ว ${done}/${total} ข้อ`;document.getElementById('sDone').textContent=done;
+}
+function togH(h){const d=new Date();let c=getH(d);c=(c===h)?h-1:h;saveH(d,c);renderToday();}
+function resetToday(){if(confirm('รีเซ็ต checklist วันนี้?')){const d=new Date();localStorage.removeItem(sKey(d));localStorage.removeItem(hKey(d));renderToday();}}
+
+// ---- SCHEDULE TAB ----
+let swOff=0,swSel=null;
+function getWMon(off){const d=new Date();d.setHours(0,0,0,0);const dow=d.getDay(),diff=dow===0?-6:1-dow;const m=new Date(d);m.setDate(d.getDate()+diff+(off*7));return m;}
+function renderSPicker(){
+  const ws=getWMon(swOff),we=new Date(ws);we.setDate(ws.getDate()+6);
+  document.getElementById('weekLabel').textContent=`${ws.getDate()} ${MONTHS[ws.getMonth()]} – ${we.getDate()} ${MONTHS[we.getMonth()]} ${we.getFullYear()+543}`;
+  let html='';
+  for(let i=0;i<7;i++){
+    const d=new Date(ws);d.setDate(ws.getDate()+i);const dow=d.getDay();
+    const today=d0(new Date()),isT=d.getTime()===today.getTime(),past=d<today;
+    const tasks=allTasks(d),hasEv=tasks.length>0;
+    let cls='dpill';
+    if(isCamp(d))cls+=' camp-d';else if(isOH(d))cls+=' hol';else if(isT)cls+=' today-mark';else if(past||isBefore(d)||isAfter(d))cls+=' past';
+    if(swSel&&d.getTime()===d0(swSel).getTime())cls+=' sel';
+    html+=`<div class="${cls}" onclick="selDay(${d.getFullYear()},${d.getMonth()},${d.getDate()})"><span class="dname">${DSHORT[dow]}</span><span class="dnum">${d.getDate()}</span><span class="ddot${hasEv?' has-ev':''}"></span></div>`;
+  }
+  document.getElementById('dayPills').innerHTML=html;
+}
+function selDay(y,m,dd){swSel=new Date(y,m,dd);renderSPicker();renderSchedContent();}
+function prevWeek(){swOff--;renderSPicker();renderSchedContent();}
+function nextWeek(){swOff++;renderSPicker();renderSchedContent();}
+function renderSchedContent(){
+  const cont=document.getElementById('schedContent');
+  if(!swSel){cont.innerHTML=`<div class="sched-empty">เลือกวันเพื่อดูกิจกรรม</div>`;return;}
+  const d=swSel,dow=d.getDay(),tasks=allTasks(d),oh=isOH(d),camp=isCamp(d),bef=isBefore(d),aft=isAfter(d);
+  const hn=oh?OFF_HOL[dk(d)]:(isWE(d)?'วันหยุด':'');
+  let html=`<div class="sched-day-header"><div><div class="sched-day-title">${DAYS[dow]}ที่ ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()+543}</div>${hn?`<div class="sched-day-sub">${hn}</div>`:''}</div>${!bef&&!aft?`<button class="sched-add-btn" onclick="openAdd(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}))">+ เพิ่ม</button>`:''}</div>`;
+  if(bef)html+=`<div class="sched-empty">ยังไม่ถึงวันเริ่มกิจวัตร (1 มิ.ย. 2569)</div>`;
+  else if(aft)html+=`<div class="sched-empty">เลยวันสอบ 23 ส.ค. 2569 แล้ว</div>`;
+  else if(camp)html+=`<div class="banner b-camp" style="margin-top:10px;"><div class="bico" style="color:var(--pink);">&#9873;</div><div class="btxt"><strong style="color:var(--pink);">วันแคมป์</strong><br>ไม่มีกิจวัตรปกติ</div></div>`;
+  else{
+    if(oh)html+=`<div class="banner b-hol" style="margin-top:10px;"><div class="bico" style="color:var(--amber);">&#9788;</div><div class="btxt"><strong style="color:var(--amber);">${hn}</strong><br>วันหยุด — อ่าน AISA ได้ 6 ชม.</div></div>`;
+    if(tasks.length===0)html+=`<div class="sched-empty">ยังไม่มีรายการ</div>`;
+    else{
+      html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--muted);"></div>กิจกรรม</div></div>`;
+      tasks.forEach(t=>{html+=`<div class="task-static"><div class="chk" style="border-color:var(--border);opacity:.4;flex-shrink:0;"></div><div class="tbody" style="cursor:pointer;" onclick="openEdit(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}),'${t.id}','${t.label.replace(/'/g,"\\'")}','${(t.time||'').replace(/'/g,"\\'")}')"><div class="tlabel">${t.label}</div><div class="ttime">${t.time||''}</div></div>${t.badge?`<span class="tbadge ${t.badge}">${t.btext||''}</span>`:''}${!t.fixed?`<button class="del-btn" onclick="delTask(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}),'${t.id}')">&#215;</button>`:''}</div>`;});
+    }
+  }
+  cont.innerHTML=html;
+}
+function initSched(){if(!swSel){const t=d0(new Date());swSel=isBefore(t)?new Date(2026,5,1):new Date(t);}renderSPicker();renderSchedContent();}
+
+// ---- CALENDAR ----
+let calYear=2026,calMonth=5; // start: June 2025
+const CAL_START={y:2026,m:5};
+const CAL_END={y:2026,m:7};
+
+function calPrev(){
+  if(calYear===CAL_START.y&&calMonth===CAL_START.m)return;
+  calMonth--;if(calMonth<0){calMonth=11;calYear--;}
+  renderCal();
+}
+function calNext(){
+  if(calYear===CAL_END.y&&calMonth===CAL_END.m)return;
+  calMonth++;if(calMonth>11){calMonth=0;calYear++;}
+  renderCal();
+}
+
+function getCalTags(d){
+  const tags=[];
+  if(isCamp(d)){tags.push({cls:'ct-camp',txt:'แคมป์'});return tags;}
+  if(isOH(d)){tags.push({cls:'ct-hol',txt:OFF_HOL[dk(d)].replace('วัน','').substring(0,6)});}
+  if(isWD(d)){tags.push({cls:'ct-work',txt:'ทำงาน'});}
+  if(d.getDay()===2&&!isOH(d))tags.push({cls:'ct-tkd',txt:'เทควันโด'});
+  if(d.getDay()===6&&!isOH(d))tags.push({cls:'ct-teach',txt:'สอน'});
+  if(MOM_DAYS[dk(d)])tags.push({cls:'ct-mom',txt:'นัดแม่'});
+  if(!isCamp(d)&&!isBefore(d)&&!isAfter(d)){
+    const h=isFull(d)?6:3;
+    tags.push({cls:'ct-study',txt:`อ่าน ${h}ชม.`});
+  }
+  return tags;
+}
+
+function openCalSheet(y,m,day){
+  const d=new Date(y,m,day);
+  const dow=d.getDay();
+  const oh=isOH(d),camp=isCamp(d),bef=isBefore(d),aft=isAfter(d);
+  const hn=oh?OFF_HOL[dk(d)]:(isWE(d)&&!oh?'วันหยุด':'');
+  document.getElementById('calSheetTitle').textContent=`${DAYS[dow]}ที่ ${day} ${MONTHS[m]} ${y+543}`;
+  const sub=document.getElementById('calSheetSub');
+  sub.textContent=hn||'';
+  sub.style.color=oh?'var(--amber)':camp?'var(--pink)':'var(--muted)';
+  let html='';
+  if(bef){html=`<div class="cal-sheet-empty">ยังไม่ถึงวันเริ่มกิจวัตร</div>`;}
+  else if(aft){html=`<div class="cal-sheet-empty">เลยวันสอบแล้ว</div>`;}
+  else if(camp){html=`<div class="cal-sheet-empty" style="color:var(--pink);">วันแคมป์ — พักจากกิจวัตร</div>`;}
+  else{
+    const tasks=allTasks(d);
+    if(tasks.length===0){html=`<div class="cal-sheet-empty">ไม่มีกิจกรรม</div>`;}
+    else{
+      tasks.forEach(t=>{
+        html+=`<div class="cal-sheet-row">
+          <div class="cal-sheet-time">${t.time||'—'}</div>
+          <div class="cal-sheet-label">${t.label}</div>
+        </div>`;
+      });
+    }
+  }
+  document.getElementById('calSheetBody').innerHTML=html;
+  document.getElementById('calSheet').style.display='flex';
+}
+function closeCalSheet(e){
+  if(!e||e.target===document.getElementById('calSheet'))
+    document.getElementById('calSheet').style.display='none';
+}
+
+function renderCal(){
+  document.getElementById('calMonthLabel').textContent=`${MONTHS_FULL[calMonth]} ${calYear+543}`;
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const today=d0(new Date());
+  let html='';
+  for(let i=0;i<firstDay;i++)html+=`<div class="cal-cell empty"></div>`;
+  for(let day=1;day<=daysInMonth;day++){
+    const d=new Date(calYear,calMonth,day);
+    const dow=d.getDay();
+    const isT=d.getTime()===today.getTime();
+    const past=d<today;
+    const bef=isBefore(d),aft=isAfter(d);
+    let cls='cal-cell';
+    if(isCamp(d))cls+=' c-camp';
+    else if(isOH(d))cls+=' c-hol';
+    else if(isWE(d))cls+=' c-wknd';
+    if(isT)cls+=' today';
+    if(past&&!isT)cls+=' c-past';
+    const tags=(!bef&&!aft)?getCalTags(d):[];
+    const tagsHtml=tags.slice(0,3).map(t=>`<div class="ctag ${t.cls}">${t.txt}</div>`).join('');
+    html+=`<div class="${cls}" onclick="openCalSheet(${calYear},${calMonth},${day})"><div class="cal-dnum">${day}</div>${tagsHtml}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+}
+
+function sw(tab){
+  ['Today','Sched','Cal','Stats'].forEach(t=>{
+    document.getElementById('screen'+t).classList.toggle('active',t===tab);
+    document.getElementById('nav'+t).classList.toggle('on',t===tab);
+  });
+  if(tab==='Sched')initSched();
+  if(tab==='Cal')renderCal();
+  if(tab==='Stats')renderToday();
+}
+
+renderToday();
+</script>
+</body>
+</html>
