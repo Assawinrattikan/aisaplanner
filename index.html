@@ -189,12 +189,28 @@ header{padding:12px 18px 10px;border-bottom:0.5px solid var(--border);flex-shrin
 .dpill.past .dnum,.dpill.past .dname{opacity:.35;}
 .dpill.sel{background:var(--surface2);border-color:var(--border2);}
 .dpill .ddot.has-ev{background:var(--green);}
+.dpill .ddot.met{background:var(--green);}
+.dpill .ddot.miss{background:var(--red);}
 .sched-day-header{padding:14px 18px 4px;display:flex;justify-content:space-between;align-items:flex-start;}
 .sched-day-title{font-size:17px;font-weight:500;}
 .sched-day-sub{font-size:12px;color:var(--amber);margin-top:3px;}
 .sched-add-btn{background:var(--surface2);border:0.5px solid var(--border2);color:var(--blue);font-family:'Sarabun',sans-serif;font-size:12px;padding:6px 12px;border-radius:8px;cursor:pointer;}
 .sched-empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:14px;}
 .task-static{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:0.5px solid var(--border);}
+/* debt status card in schedule */
+.debt-card{margin:12px 18px 4px;border-radius:14px;padding:13px 15px;border:0.5px solid;}
+.debt-card.met{background:rgba(16,185,129,.08);border-color:rgba(16,185,129,.3);}
+.debt-card.partial{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);}
+.debt-card.zero{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.3);}
+.debt-card.future{background:var(--surface);border-color:var(--border2);}
+.debt-top{display:flex;justify-content:space-between;align-items:center;}
+.debt-status{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;}
+.debt-status.met{color:var(--green);}
+.debt-status.partial{color:var(--amber);}
+.debt-status.zero{color:var(--red);}
+.debt-status.future{color:var(--muted);}
+.debt-nums{font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--text);}
+.debt-sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;}
 
 /* stats */
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 18px;}
@@ -932,32 +948,140 @@ function renderSPicker(){
     const d=new Date(ws);d.setDate(ws.getDate()+i);const dow=d.getDay();
     const today=d0(new Date()),isT=d.getTime()===today.getTime(),past=d<today;
     const tasks=allTasks(d),hasEv=tasks.length>0;
+    // จุดบอกสถานะการอ่าน: เขียว=ครบเป้า, แดง=วันที่ผ่านแล้วยังไม่ครบ
+    let dotCls='';
+    if(!isBefore(d)&&!isAfter(d)&&!isCamp(d)){
+      const tgt=tgtHours(d),h=getH(d);
+      if(h>=tgt&&tgt>0)dotCls='met';
+      else if(d0(d)<today&&h<tgt)dotCls='miss';
+      else if(hasEv)dotCls='has-ev';
+    }else if(hasEv)dotCls='has-ev';
     let cls='dpill';
     if(isCamp(d))cls+=' camp-d';else if(isOH(d))cls+=' hol';else if(isT)cls+=' today-mark';else if(past||isBefore(d)||isAfter(d))cls+=' past';
     if(swSel&&d.getTime()===d0(swSel).getTime())cls+=' sel';
-    html+=`<div class="${cls}" onclick="selDay(${d.getFullYear()},${d.getMonth()},${d.getDate()})"><span class="dname">${DSHORT[dow]}</span><span class="dnum">${d.getDate()}</span><span class="ddot${hasEv?' has-ev':''}"></span></div>`;
+    html+=`<div class="${cls}" onclick="selDay(${d.getFullYear()},${d.getMonth()},${d.getDate()})"><span class="dname">${DSHORT[dow]}</span><span class="dnum">${d.getDate()}</span><span class="ddot ${dotCls}"></span></div>`;
   }
   byId('dayPills').innerHTML=html;
 }
 function selDay(y,m,dd){swSel=new Date(y,m,dd);renderSPicker();renderSchedContent();}
 function prevWeek(){swOff--;renderSPicker();renderSchedContent();}
 function nextWeek(){swOff++;renderSPicker();renderSchedContent();}
+
+// ติ๊ก task ย้อนหลังในแท็บรายวัน
+function togSched(id){
+  const d=swSel;const s=getS(d);s[id]=!s[id];saveS(d,s);
+  const el=byId('sd_'+id);
+  if(el){el.classList.toggle('done',!!s[id]);el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),200);}
+  renderSchedContent();
+}
+// บันทึก/ชำระหนี้ ชม.อ่าน ย้อนหลัง
+function togSchedHour(h){
+  const d=swSel;let c=getH(d);c=(c===h)?h-1:h;saveH(d,c);renderSchedContent();
+}
+function payDebtFull(tgt){
+  const d=swSel;
+  saveH(d,tgt);
+  renderSchedContent();
+  renderSPicker();
+}
+
 function renderSchedContent(){
   const cont=byId('schedContent');
   if(!swSel){cont.innerHTML=`<div class="sched-empty">เลือกวันเพื่อดูกิจกรรม</div>`;return;}
   const d=swSel,dow=d.getDay(),tasks=allTasks(d),oh=isOH(d),camp=isCamp(d),bef=isBefore(d),aft=isAfter(d);
+  const state=getS(d),hours=getH(d),tgt=tgtHours(d);
+  const today=d0(new Date());
+  const isPast=d0(d)<today, isFuture=d0(d)>today;
   const hn=oh?OFF_HOL[dk(d)]:(isWE(d)?'วันหยุด':'');
-  let html=`<div class="sched-day-header"><div><div class="sched-day-title">${DAYS[dow]}ที่ ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()+543}</div>${hn?`<div class="sched-day-sub">${hn}</div>`:''}</div>${!bef&&!aft?`<button class="sched-add-btn" onclick="openAdd(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}))">+ เพิ่ม</button>`:''}</div>`;
-  if(bef)html+=`<div class="sched-empty">ยังไม่ถึงวันเริ่มกิจวัตร (1 มิ.ย. 2569)</div>`;
-  else if(aft)html+=`<div class="sched-empty">เลยวันสอบ 23 ส.ค. 2569 แล้ว</div>`;
-  else if(camp)html+=`<div class="banner b-camp" style="margin-top:10px;"><div class="bico" style="color:var(--pink);">&#9873;</div><div class="btxt"><strong style="color:var(--pink);">วันแคมป์</strong><br>ไม่มีกิจวัตรปกติ</div></div>`;
+  const real=tasks.filter(t=>t.id!=='camp');
+  const done=real.filter(t=>state[t.id]).length,total=real.length;
+  const y=d.getFullYear(),mo=d.getMonth(),dy=d.getDate();
+
+  let html=`<div class="sched-day-header">
+    <div>
+      <div class="sched-day-title">${DAYS[dow]}ที่ ${dy} ${MONTHS[mo]} ${y+543}</div>
+      ${hn?`<div class="sched-day-sub">${hn}</div>`:''}
+      ${total>0?`<div style="font-size:11px;color:var(--muted);margin-top:3px;" id="schedProg">เช็กลิสต์ ${done}/${total} ข้อ</div>`:''}
+    </div>
+    ${!bef&&!aft?`<button class="sched-add-btn" onclick="openAdd(new Date(${y},${mo},${dy}))">+ เพิ่ม</button>`:''}
+  </div>`;
+
+  if(bef){html+=`<div class="sched-empty">ยังไม่ถึงวันเริ่มกิจวัตร (1 มิ.ย. 2569)</div>`;}
+  else if(aft){html+=`<div class="sched-empty">เลยวันสอบ 23 ส.ค. 2569 แล้ว</div>`;}
+  else if(camp){html+=`<div class="banner b-camp" style="margin-top:10px;"><div class="bico" style="color:var(--pink);">&#9873;</div><div class="btxt"><strong style="color:var(--pink);">วันแคมป์</strong><br>ไม่มีกิจวัตรปกติ พักได้เลย</div></div>`;}
   else{
-    if(oh)html+=`<div class="banner b-hol" style="margin-top:10px;"><div class="bico" style="color:var(--amber);">&#9788;</div><div class="btxt"><strong style="color:var(--amber);">${hn}</strong><br>วันหยุด — อ่าน AISA ได้ 6 ชม.</div></div>`;
-    if(tasks.length===0)html+=`<div class="sched-empty">ยังไม่มีรายการ</div>`;
-    else{
-      html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--muted);"></div>กิจกรรม</div></div>`;
-      tasks.forEach(t=>{html+=`<div class="task-static"><div class="chk" style="border-color:var(--border);opacity:.4;flex-shrink:0;"></div><div class="tbody" style="cursor:pointer;" onclick="openEdit(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}),'${t.id}','${t.label.replace(/'/g,"\\'")}','${(t.time||'').replace(/'/g,"\\'")}')"><div class="tlabel">${t.label}</div><div class="ttime">${t.time||''}</div></div>${t.badge?`<span class="tbadge ${t.badge}">${t.btext||''}</span>`:''}${!t.fixed?`<button class="del-btn" onclick="delTask(new Date(${d.getFullYear()},${d.getMonth()},${d.getDate()}),'${t.id}')">&#215;</button>`:''}</div>`;});
+    // ---- การ์ดสถานะชำระหนี้ของวันนั้น ----
+    let dcls,dstatus,dicon,dsub;
+    if(isFuture){
+      dcls='future';dstatus='future';dicon='🗓️';
+      dsub=`เป้าหมายวันนี้ ${tgt} ชม. — ยังมาไม่ถึง`;
+    }else if(hours>=tgt&&tgt>0){
+      dcls='met';dstatus='met';dicon='✅';
+      dsub=hours>tgt?`อ่านเกินเป้า +${hours-tgt} ชม. เยี่ยมมาก!`:'อ่านครบเป้าวันนี้แล้ว';
+    }else if(hours>0){
+      dcls='partial';dstatus='partial';dicon='⚠️';
+      dsub=`ยังขาดอีก ${tgt-hours} ชม.${isPast?' — แตะด้านล่างเพื่อชำระหนี้ย้อนหลัง':''}`;
+    }else{
+      dcls='zero';dstatus='zero';dicon=isPast?'❌':'⏳';
+      dsub=isPast?`ค้างชำระ ${tgt} ชม. — แตะด้านล่างเพื่อบันทึกย้อนหลัง`:`เป้าหมายวันนี้ ${tgt} ชม.`;
     }
+    if(oh){html+=`<div class="banner b-hol" style="margin-top:10px;"><div class="bico" style="color:var(--amber);">&#9788;</div><div class="btxt"><strong style="color:var(--amber);">${hn}</strong><br>วันหยุด — อ่าน AISA ได้ 6 ชม.</div></div>`;}
+    html+=`<div class="debt-card ${dcls}">
+      <div class="debt-top">
+        <div class="debt-status ${dstatus}">${dicon} ${dstatus==='met'?'ครบเป้า':dstatus==='partial'?'ยังขาด':dstatus==='zero'?(isPast?'ค้างชำระ':'ยังไม่อ่าน'):'วันในอนาคต'}</div>
+        <div class="debt-nums">${hours} / ${tgt} ชม.</div>
+      </div>
+      <div class="debt-sub">${dsub}</div>
+    </div>`;
+
+    // ---- checklist ติ๊กย้อนหลังได้ ----
+    if(tasks.length===0){html+=`<div class="sched-empty">ยังไม่มีรายการ</div>`;}
+    else{
+      html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--muted);"></div>${isPast?'เช็กลิสต์ (ติ๊กย้อนหลังได้)':'เช็กลิสต์'}</div></div>`;
+      tasks.forEach(t=>{
+        const isDone=!!state[t.id];
+        html+=`<div class="task${isDone?' done':''}" id="sd_${t.id}">
+          <div class="chk" onclick="togSched('${t.id}')"><div class="chk-ico"></div></div>
+          <div class="tbody" onclick="openEdit(new Date(${y},${mo},${dy}),'${t.id}','${t.label.replace(/'/g,"\\'")}','${(t.time||'').replace(/'/g,"\\'")}')">
+            <div class="tlabel">${t.label}</div><div class="ttime">${t.time||''}</div>
+          </div>
+          ${t.badge?`<span class="tbadge ${t.badge}">${t.btext||''}</span>`:''}
+          ${!t.fixed?`<button class="del-btn" onclick="delTask(new Date(${y},${mo},${dy}),'${t.id}')">&#215;</button>`:''}
+        </div>`;
+      });
+    }
+
+    // ---- tracker ชั่วโมงอ่าน / ชำระหนี้ ----
+    if(tgt>0){
+      if(isPast){
+        // วันที่ผ่านมา: แสดงปุ่มชำระหนี้ + tracker ชม.
+        const paid=hours>=tgt;
+        html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--green);"></div>ชำระหนี้การอ่าน AISA</div></div>`;
+        html+=`<div class="study-card">
+          <div class="study-title">บันทึกชั่วโมงที่อ่านจริงของวันนี้ · เป้า ${tgt} ชม.</div>
+          <div class="hours-row" style="margin-bottom:12px;">`;
+        for(let i=1;i<=tgt;i++){
+          const on=i<=hours;
+          html+=`<div class="hbox${on?' on':''}" onclick="togSchedHour(${i})"><div class="hnum">${i}</div><div class="hlbl">ชม.</div><div class="hchk">&#10003;</div></div>`;
+        }
+        html+=`</div>
+          <button onclick="payDebtFull(${tgt})" style="width:100%;padding:12px;border:none;border-radius:12px;font-family:'Sarabun',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:all .2s;${paid?'background:rgba(16,185,129,.15);color:#6ee7b7;border:0.5px solid rgba(16,185,129,.4);':'background:var(--green);color:#fff;'}">
+            ${paid?'✅ ชำระหนี้ครบแล้ว':'⚡ ชำระหนี้สำเร็จ (อ่านครบ '+tgt+' ชม.)'}
+          </button>
+        </div>`;
+      } else {
+        // วันปัจจุบัน/อนาคต: tracker ปกติ
+        html+=`<div class="sec-hdr"><div class="sec-hdr-l"><div class="dot" style="background:var(--green);"></div>ติดตาม ชม. อ่าน AISA</div></div>`;
+        html+=`<div class="study-card"><div class="study-title">แตะเพื่อบันทึกชั่วโมงที่อ่าน · เป้า ${tgt} ชม.</div><div class="hours-row">`;
+        for(let i=1;i<=tgt;i++){
+          const on=i<=hours;
+          html+=`<div class="hbox${on?' on':''}" onclick="togSchedHour(${i})"><div class="hnum">${i}</div><div class="hlbl">ชม.</div><div class="hchk">&#10003;</div></div>`;
+        }
+        html+=`</div></div>`;
+      }
+    }
+
+    // ---- บันทึกของวันนั้น (อ่านอย่างเดียว) ----
     const note=getNote(d);
     if(note)html+=`<div class="cal-sheet-note" style="margin:12px 18px 0;"><span class="n-lbl">บันทึก</span>${note.replace(/</g,'&lt;')}</div>`;
   }
